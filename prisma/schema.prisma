@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Spot {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  latitude    Float
+  longitude   Float
+  reviews     Review[]
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  spotId    Int
+  spot      Spot     @relation(fields: [spotId], references: [id])
+  noise     Int
+  wifi      Int
+  outlets   Int
+  comment   String?
+  createdAt DateTime @default(now())
+}
