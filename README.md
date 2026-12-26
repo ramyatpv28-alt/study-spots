@@ -1,95 +1,30 @@
-import { Suspense } from "react";
-import Link from "next/link";
-import { connection } from "next/server";
-import { prisma } from "../lib/db";
+# Campus Study Spots
 
-type Key = "noise" | "wifi" | "outlets";
+A web app that helps students find a good place to study on campus.
 
-const options: { key: Key; label: string }[] = [
-  { key: "noise", label: "Quietest" },
-  { key: "wifi", label: "Best Wi-Fi" },
-  { key: "outlets", label: "Most outlets" },
-];
+**Live demo:** https://study-spots-sable.vercel.app
 
-function average(values: number[]) {
-  if (values.length === 0) return 0;
-  return values.reduce((a, b) => a + b, 0) / values.length;
-}
+## Features
+- List of study spots with a page for each one
+- Rate quietness, Wi-Fi and outlets, and leave a comment
+- Average ratings for each spot
+- Sort by quietest, best Wi-Fi or most outlets
 
-async function SpotList({
-  searchParams,
-}: {
-  searchParams: Promise<{ sort?: string }>;
-}) {
-  await connection();
-  const { sort } = await searchParams;
-  const selected = options.find((o) => o.key === sort)?.key;
+## Built with
+- Next.js and TypeScript
+- Tailwind CSS
+- PostgreSQL (Neon) with Prisma
+- Deployed on Vercel
 
-  const spots = await prisma.spot.findMany({
-    orderBy: { name: "asc" },
-    include: { reviews: true },
-  });
+## Planned
+- Map of study spots (Google Maps)
+- "How busy is it now?" check-ins
+- Photos
+- Student login
 
-  if (selected) {
-    spots.sort(
-      (a, b) =>
-        average(b.reviews.map((r) => r[selected])) -
-        average(a.reviews.map((r) => r[selected]))
-    );
-  }
-
-  return (
-    <>
-      <div className="flex flex-wrap gap-2 mb-4">
-        <Link href="/" className={`border rounded px-3 py-1 ${!selected ? "font-bold" : ""}`}>
-          All
-        </Link>
-        {options.map((o) => (
-          <Link
-            key={o.key}
-            href={`/?sort=${o.key}`}
-            className={`border rounded px-3 py-1 ${selected === o.key ? "font-bold" : ""}`}
-          >
-            {o.label}
-          </Link>
-        ))}
-      </div>
-
-      <ul>
-        {spots.map((spot) => (
-          <li key={spot.id} className="mb-3">
-            <Link href={`/spots/${spot.id}`} className="block border rounded-lg p-4">
-              <h2 className="text-xl font-semibold">{spot.name}</h2>
-              <p>{spot.description}</p>
-              {spot.reviews.length > 0 ? (
-                <p className="mt-2 text-sm">
-                  Quietness {average(spot.reviews.map((r) => r.noise)).toFixed(1)} · Wi-Fi{" "}
-                  {average(spot.reviews.map((r) => r.wifi)).toFixed(1)} · Outlets{" "}
-                  {average(spot.reviews.map((r) => r.outlets)).toFixed(1)} (
-                  {spot.reviews.length} ratings)
-                </p>
-              ) : (
-                <p className="mt-2 text-sm">No ratings yet.</p>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-export default function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ sort?: string }>;
-}) {
-  return (
-    <main className="max-w-xl mx-auto p-6">
-      <h1 className="text-3xl font-bold mb-6">Campus Study Spots</h1>
-      <Suspense fallback={<p>Loading...</p>}>
-        <SpotList searchParams={searchParams} />
-      </Suspense>
-    </main>
-  );
-}
+## Run it on your computer
+1. Run `npm install`
+2. Create a `.env` file with your `DATABASE_URL`
+3. Run `npx prisma migrate dev`
+4. Run `npx prisma generate`
+5. Run `npm run dev`
