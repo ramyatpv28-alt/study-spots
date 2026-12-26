@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import Link from "next/link";
 import { prisma } from "@/lib/db";
 
 async function SpotList() {
@@ -9,9 +10,11 @@ async function SpotList() {
   return (
     <ul>
       {spots.map((spot) => (
-        <li key={spot.id} className="border rounded-lg p-4 mb-3">
-          <h2 className="font-bold">{spot.name}</h2>
-          <p>{spot.description}</p>
+        <li key={spot.id} className="mb-3">
+          <Link href={`/spots/${spot.id}`} className="block border rounded-lg p-4">
+            <h2 className="font-bold">{spot.name}</h2>
+            <p>{spot.description}</p>
+          </Link>
         </li>
       ))}
     </ul>
