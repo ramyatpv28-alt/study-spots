@@ -8,12 +8,13 @@ datasource db {
 }
 
 model Spot {
-  id          Int      @id @default(autoincrement())
+  id          Int       @id @default(autoincrement())
   name        String
   description String?
   latitude    Float
   longitude   Float
   reviews     Review[]
+  checkIns    CheckIn[]
 }
 
 model Review {
@@ -24,5 +25,13 @@ model Review {
   wifi      Int
   outlets   Int
   comment   String?
+  createdAt DateTime @default(now())
+}
+
+model CheckIn {
+  id        Int      @id @default(autoincrement())
+  spotId    Int
+  spot      Spot     @relation(fields: [spotId], references: [id])
+  level     Int
   createdAt DateTime @default(now())
 }

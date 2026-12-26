@@ -11,6 +11,12 @@ const ratings = [
   { name: "outlets", label: "Outlets (1 = none, 5 = many)" },
 ];
 
+const levels = [
+  { value: 1, label: "Empty" },
+  { value: 2, label: "Some seats" },
+  { value: 3, label: "Full" },
+];
+
 async function SpotDetails({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
@@ -22,6 +28,26 @@ async function SpotDetails({ params }: { params: Promise<{ id: string }> }) {
     include: { reviews: { orderBy: { createdAt: "desc" } } },
   });
   if (!spot) notFound();
+
+  const latest = await prisma.checkIn.findFirst({
+    where: {
+      spotId,
+      createdAt: { gte: new Date(Date.now() - 2 * 60 * 60 * 1000) },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  const minutes = latest
+    ? Math.floor((Date.now() - latest.createdAt.getTime()) / 60000)
+    : 0;
+
+  async function addCheckIn(formData: FormData) {
+    "use server";
+    const level = Number(formData.get("level"));
+    if (![1, 2, 3].includes(level)) return;
+
+    await prisma.checkIn.create({ data: { spotId, level } });
+    revalidatePath(`/spots/${spotId}`);
+  }
 
   async function addReview(formData: FormData) {
     "use server";
@@ -60,6 +86,28 @@ async function SpotDetails({ params }: { params: Promise<{ id: string }> }) {
           <p className="mt-2">No ratings yet.</p>
         )}
       </div>
+
+      <form action={addCheckIn} className="mt-6">
+        <h2 className="text-xl font-bold">How busy is it now?</h2>
+        <p className="mb-2">
+          {latest
+            ? `${levels.find((l) => l.value === latest.level)?.label} (reported ${minutes} min ago)`
+            : "No report in the last 2 hours."}
+        </p>
+        <div className="flex gap-2">
+          {levels.map((l) => (
+            <button
+              key={l.value}
+              type="submit"
+              name="level"
+              value={l.value}
+              className="border rounded px-3 py-2"
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </form>
 
       <form action={addReview} className="mt-6 flex flex-col gap-3">
         <h2 className="text-xl font-bold">Rate this spot</h2>
