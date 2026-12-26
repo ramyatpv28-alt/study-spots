@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+import { Suspense } from "react";
+import Link from "next/link";
+import { connection } from "next/server";
+import { prisma } from "../lib/db";
 
-## Getting Started
+type Key = "noise" | "wifi" | "outlets";
 
-First, run the development server:
+const options: { key: Key; label: string }[] = [
+  { key: "noise", label: "Quietest" },
+  { key: "wifi", label: "Best Wi-Fi" },
+  { key: "outlets", label: "Most outlets" },
+];
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+function average(values: number[]) {
+  if (values.length === 0) return 0;
+  return values.reduce((a, b) => a + b, 0) / values.length;
+}
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+async function SpotList({
+  searchParams,
+}: {
+  searchParams: Promise<{ sort?: string }>;
+}) {
+  await connection();
+  const { sort } = await searchParams;
+  const selected = options.find((o) => o.key === sort)?.key;
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+  const spots = await prisma.spot.findMany({
+    orderBy: { name: "asc" },
+    include: { reviews: true },
+  });
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+  if (selected) {
+    spots.sort(
+      (a, b) =>
+        average(b.reviews.map((r) => r[selected])) -
+        average(a.reviews.map((r) => r[selected]))
+    );
+  }
 
-## Learn More
+  return (
+    <>
+      <div className="flex flex-wrap gap-2 mb-4">
+        <Link href="/" className={`border rounded px-3 py-1 ${!selected ? "font-bold" : ""}`}>
+          All
+        </Link>
+        {options.map((o) => (
+          <Link
+            key={o.key}
+            href={`/?sort=${o.key}`}
+            className={`border rounded px-3 py-1 ${selected === o.key ? "font-bold" : ""}`}
+          >
+            {o.label}
+          </Link>
+        ))}
+      </div>
 
-To learn more about Next.js, take a look at the following resources:
+      <ul>
+        {spots.map((spot) => (
+          <li key={spot.id} className="mb-3">
+            <Link href={`/spots/${spot.id}`} className="block border rounded-lg p-4">
+              <h2 className="text-xl font-semibold">{spot.name}</h2>
+              <p>{spot.description}</p>
+              {spot.reviews.length > 0 ? (
+                <p className="mt-2 text-sm">
+                  Quietness {average(spot.reviews.map((r) => r.noise)).toFixed(1)} · Wi-Fi{" "}
+                  {average(spot.reviews.map((r) => r.wifi)).toFixed(1)} · Outlets{" "}
+                  {average(spot.reviews.map((r) => r.outlets)).toFixed(1)} (
+                  {spot.reviews.length} ratings)
+                </p>
+              ) : (
+                <p className="mt-2 text-sm">No ratings yet.</p>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+export default function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ sort?: string }>;
+}) {
+  return (
+    <main className="max-w-xl mx-auto p-6">
+      <h1 className="text-3xl font-bold mb-6">Campus Study Spots</h1>
+      <Suspense fallback={<p>Loading...</p>}>
+        <SpotList searchParams={searchParams} />
+      </Suspense>
+    </main>
+  );
+}
