@@ -28,7 +28,7 @@ export default function SpotMap({ spots }: { spots: MapSpot[] }) {
 
       map.fitBounds(
         spots.map((s) => [s.latitude, s.longitude] as [number, number]),
-        { maxZoom: 17, padding: [30, 30] }
+        { maxZoom: 17, padding: [60, 60] }
       );
 
       for (const spot of spots) {
@@ -38,7 +38,8 @@ export default function SpotMap({ spots }: { spots: MapSpot[] }) {
 
         L.circleMarker([spot.latitude, spot.longitude], { radius: 10 })
           .addTo(map)
-          .bindPopup(link);
+          .bindPopup(link)
+          .bindTooltip(document.createTextNode(spot.name).textContent!, { permanent: true, direction: "bottom"});
       }
     });
 

@@ -10,7 +10,7 @@ A web app that helps students find a good place to study on campus.
 - Average ratings for each spot
 - Sort by quietest, best Wi-Fi or most outlets
 - "How busy is it now?" check-ins
-
+- Map of all study spots (OpenStreetMap)
 ## Built with
 - Next.js and TypeScript
 - Tailwind CSS
