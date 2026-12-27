@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { prisma } from "../lib/db";
+import SpotMap from "./SpotMap";
 
 type Key = "noise" | "wifi" | "outlets";
 
@@ -40,6 +41,15 @@ async function SpotList({
 
   return (
     <>
+      <SpotMap
+        spots={spots.map((s) => ({
+          id: s.id,
+          name: s.name,
+          latitude: s.latitude,
+          longitude: s.longitude,
+        }))}
+      />
+
       <div className="flex flex-wrap gap-2 mb-4">
         <Link href="/" className={`border rounded px-3 py-1 ${!selected ? "font-bold" : ""}`}>
           All
